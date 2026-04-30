@@ -364,12 +364,30 @@ async def poll_clipfly_task(q_id, t, is_img=True):
                     if info.get("after_material"):
                         return "success", "https://www.clipfly.ai" + info["after_material"]["urls"]["url"]
                     elif info.get("status") == 3:
-                        return "failed", info.get("fail_reason")
+                        return "failed", _video_fail_reason(info)
                 else:
-                    if info["status"] == 2:
+                    if info.get("status") == 2:
                         return "success", "https://www.clipfly.ai" + info["ext"]["output_path"]
-                    elif info["status"] == 3:
-                        return "failed", info.get("fail_reason")
+                    elif info.get("status") == 3:
+                        return "failed", _video_fail_reason(info)
         except Exception:
             pass
     return "timeout", None
+
+
+def _video_fail_reason(info):
+    """Best-effort reason extraction; clipfly often returns null for fail_reason."""
+    reason = info.get("fail_reason")
+    if reason:
+        return reason
+    # Try nested ext / message fields
+    ext = info.get("ext") or {}
+    nested = ext.get("fail_reason") or ext.get("message") or info.get("message")
+    if nested:
+        return nested
+    return (
+        "Generation failed (no reason from upstream). "
+        "Common causes: free-trial credit exhausted on this account, "
+        "prompt/image rejected by content policy, or upstream queue overload. "
+        "Try a fresh `token` (call /clipfly/register) or try again in a minute."
+    )
