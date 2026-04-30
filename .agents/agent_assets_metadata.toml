@@ -1,0 +1,8 @@
+uploads = []
+generated = []
+
+[[outputs]]
+id = "mm-C2LSMI_t59ceghR7XB"
+uri = "file://api_demos.tar.gz"
+type = "unspecified"
+title = "All demo Python 3 scripts (tar.gz)"

@@ -1,0 +1,25 @@
+"""
+Demo: POST /api/geminigen/token
+Get a GeminiGen access token (Bearer JWT).
+
+Run:
+    pip install requests
+    python 07_geminigen_token.py
+"""
+import requests
+import json
+
+BASE_URL = "https://9a6745d1-663d-41a5-aca6-c00a229f4b54-00-2mt7g1i2ef9mm.kirk.replit.dev/api"
+
+def main():
+    url = f"{BASE_URL}/geminigen/token"
+    print(f"POST {url}")
+    r = requests.post(url, timeout=60)
+    print("Status:", r.status_code)
+    data = r.json()
+    print(json.dumps(data, indent=2))
+    if r.ok:
+        print("\n[OK] Token:", data["token"][:60], "...")
+
+if __name__ == "__main__":
+    main()
