@@ -148,6 +148,20 @@ T2I_DIMS = {
 }
 
 
+def _api_error_msg(r, default):
+    """Extract a meaningful error from a clipfly API response dict."""
+    if isinstance(r, dict):
+        msg = r.get("message") or r.get("msg")
+        data = r.get("data")
+        if isinstance(data, list) and data and isinstance(data[0], dict):
+            sub = data[0].get("message") or data[0].get("fail_reason")
+            if sub:
+                return f"{msg or 'ERROR'}: {sub}"
+        if msg:
+            return msg
+    return default
+
+
 def submit_text_to_image_task_sync(p, t, s_id):
     url = "https://www.clipfly.ai/api/v1/user/ai-tasks/image-generator/create"
     width, height = T2I_DIMS.get(s_id, (1536, 2752))
@@ -163,16 +177,19 @@ def submit_text_to_image_task_sync(p, t, s_id):
         "width": width,
         "is_scale": 1,
     }
+    last_msg = None
     for _ in range(10):
         try:
             r = requests.post(url, json=payload, headers=get_headers(t), timeout=30).json()
             if r.get("code") == 0:
                 return r["data"][0]["queue_id"], None
+            last_msg = _api_error_msg(r, "Gagal T2I")
+            return None, last_msg
         except requests.exceptions.RequestException:
             time.sleep(2)
         except Exception as e:
             return None, str(e)
-    return None, "Gagal terhubung Clipfly T2I (10x)."
+    return None, last_msg or "Gagal terhubung Clipfly T2I (10x)."
 
 
 def submit_image_task_sync(p_th, p, t, m_id):
@@ -186,21 +203,27 @@ def submit_image_task_sync(p_th, p, t, m_id):
         "model_id": "nanobanana2",
         "is_scale": 1,
     }
+    last_msg = None
     for _ in range(10):
         try:
             r = requests.post(url, json=payload, headers=get_headers(t), timeout=30).json()
             if r.get("code") == 0:
                 return r["data"][0]["queue_id"], None
+            last_msg = _api_error_msg(r, "Gagal I2I")
+            return None, last_msg
         except requests.exceptions.RequestException:
             time.sleep(2)
         except Exception as e:
             return None, str(e)
-    return None, "Koneksi terputus Clipfly I2I (10x)."
+    return None, last_msg or "Koneksi terputus Clipfly I2I (10x)."
 
 
-def submit_image_combination_task_sync(p_ths, p, t, m_ids, s_id):
+def submit_image_combination_task_sync(p_ths, p, t, m_id, s_id):
+    """m_id must be a single string (user_id), not a list — upstream API rejects arrays."""
     url = "https://www.clipfly.ai/api/v1/user/ai-tasks/image-generator/create"
     width, height = T2I_DIMS.get(s_id, (1536, 2752))
+    if isinstance(m_id, list):
+        m_id = m_id[0] if m_id else ""
     payload = {
         "type": 47,
         "prompt": p,
@@ -208,22 +231,25 @@ def submit_image_combination_task_sync(p_ths, p, t, m_ids, s_id):
         "gnum": 1,
         "size_id": s_id,
         "source_image": p_ths,
-        "materialId": m_ids,
+        "materialId": m_id,
         "model_id": "nanobanana2",
         "is_scale": 1,
         "width": width,
         "height": height,
     }
+    last_msg = None
     for _ in range(10):
         try:
             r = requests.post(url, json=payload, headers=get_headers(t), timeout=30).json()
             if r.get("code") == 0:
                 return r["data"][0]["queue_id"], None
+            last_msg = _api_error_msg(r, "Gagal Combine")
+            return None, last_msg
         except requests.exceptions.RequestException:
             time.sleep(2)
         except Exception as e:
             return None, str(e)
-    return None, "Koneksi terputus API Image Combination (10x)."
+    return None, last_msg or "Koneksi terputus API Image Combination (10x)."
 
 
 def submit_text_to_video_task_sync(p, t, aud, m, r):
@@ -255,16 +281,19 @@ def submit_text_to_video_task_sync(p, t, aud, m, r):
             }
         ],
     }
+    last_msg = None
     for _ in range(10):
         try:
             res = requests.post(url, json=payload, headers=get_headers(t), timeout=30).json()
             if res.get("code") == 0:
                 return res["data"]["id"], None
+            last_msg = _api_error_msg(res, "Gagal T2V")
+            return None, last_msg
         except requests.exceptions.RequestException:
             time.sleep(2)
         except Exception as e:
             return None, str(e)
-    return None, "Gagal terhubung Server AI Video (10x)."
+    return None, last_msg or "Gagal terhubung Server AI Video (10x)."
 
 
 def submit_video_task_sync(path, p, t, aud, m):

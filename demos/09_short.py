@@ -9,10 +9,10 @@ Run:
     pip install requests
     python 09_short.py
 """
-import requests
+import os, requests
 import json
 
-BASE_URL = "https://9a6745d1-663d-41a5-aca6-c00a229f4b54-00-2mt7g1i2ef9mm.kirk.replit.dev/api"
+BASE_URL = os.environ.get("API_BASE", "https://9a6745d1-663d-41a5-aca6-c00a229f4b54-00-2mt7g1i2ef9mm.kirk.replit.dev/api")
 
 def main():
     url = f"{BASE_URL}/short"

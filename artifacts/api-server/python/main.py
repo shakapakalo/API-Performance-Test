@@ -182,14 +182,16 @@ async def clipfly_combine(req: CombineReq):
         if err:
             raise HTTPException(status_code=502, detail=err)
     paths = []
-    materials = []
+    user_id = ""
     for idx, img in enumerate(req.images):
         b, n = _bytes_from_input(img.image_b64, img.image_url, filename=f"image_{idx}.jpg")
         sp, mid = await _clipfly_upload_image(b, n, token)
         paths.append(sp)
-        materials.append(mid)
+        # All uploads use the same account so user_id is consistent; just keep one.
+        if not user_id:
+            user_id = mid
     queue_id, err = await asyncio.to_thread(
-        submit_image_combination_task_sync, paths, req.prompt, token, materials, req.size_id
+        submit_image_combination_task_sync, paths, req.prompt, token, user_id, req.size_id
     )
     if err:
         raise HTTPException(status_code=502, detail=err)

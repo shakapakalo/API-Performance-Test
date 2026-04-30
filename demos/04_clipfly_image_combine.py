@@ -15,9 +15,9 @@ Run:
 import base64
 import json
 import os
-import requests
+import os, requests
 
-BASE_URL = "https://9a6745d1-663d-41a5-aca6-c00a229f4b54-00-2mt7g1i2ef9mm.kirk.replit.dev/api"
+BASE_URL = os.environ.get("API_BASE", "https://9a6745d1-663d-41a5-aca6-c00a229f4b54-00-2mt7g1i2ef9mm.kirk.replit.dev/api")
 
 # Provide either URLs or local paths. Mix-and-match is fine.
 SOURCES = [

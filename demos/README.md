@@ -10,10 +10,17 @@ pip install requests
 
 ## Base URL
 
-Sab scripts mein yeh constant set hai:
+Default URL har script mein:
 
 ```python
-BASE_URL = "https://9a6745d1-663d-41a5-aca6-c00a229f4b54-00-2mt7g1i2ef9mm.kirk.replit.dev/api"
+BASE_URL = os.environ.get("API_BASE",
+    "https://9a6745d1-663d-41a5-aca6-c00a229f4b54-00-2mt7g1i2ef9mm.kirk.replit.dev/api")
+```
+
+Override karne ke liye:
+
+```bash
+API_BASE="https://my-host.example.com/api" python 02_clipfly_text_to_image.py
 ```
 
 ## Files
